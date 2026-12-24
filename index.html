@@ -21,6 +21,7 @@ button:active{transform:scale(.97)}button:disabled{opacity:.4}:focus-visible{out
 #board{flex:1;min-height:0;position:relative}
 canvas{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border-radius:18px;box-shadow:0 6px 20px #0008;touch-action:manipulation}
 #msg{height:18px;line-height:18px;font-size:13px;color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#shapes{display:flex;gap:4px}#shapes button{flex:1;padding:5px 2px;font-size:12px;border-radius:12px}#shapes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #bar{display:flex;gap:6px}#clubs{display:flex;flex:4;gap:2px;background:var(--card);border-radius:16px;padding:3px}
 #clubs button{flex:1;min-height:46px;padding:2px;border:0;border-radius:13px;background:none;font-size:13px;line-height:1.2}#clubs small{display:block;font-size:11px;opacity:.65}
 #clubs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -34,6 +35,7 @@ p{color:var(--mute);line-height:1.5}
 <header><h1>Grid Links</h1><div id="info"></div><div id="total"></div><button id="burger" aria-label="Menu">☰</button></header>
 <div id="board"><canvas id="c" width="390" height="600" aria-label="Golf course"></canvas></div>
 <div id="msg" role="status"></div>
+<div id="shapes" role="group" aria-label="Shot shape"><button data-s="-1">↖ Slight left</button><button data-s="0">↑ Straight</button><button data-s="1">Slight right ↗</button></div>
 <div id="bar"><div id="clubs" role="group" aria-label="Club"></div><button id="swing">Swing</button></div>
 </main>
 <div class="panel" id="menu" hidden><button id="close">Back to the course</button>
@@ -41,7 +43,7 @@ p{color:var(--mute);line-height:1.5}
 <div>Enter a seed on different devices to play the same course.</div>
 <div class="row"><button id="load">Play seed</button><button id="rand">Random course</button></div>
 <table id="card"></table>
-<p>Pick a club, swing, then tap a circle.<br>Rough: roll −2.<br>Sand: roll −3, but the wedge gets a full swing.<br>Water: +1 stroke, replay.<br>The putter stops in sand or water and drops in if it crosses the cup. Finish within one square of the cup for a free tap-in.</p></div>
+<p>Pick a club, swing, then tap a circle.<br>Call your shot before swinging: slight left or right turns it about 20°. The putter only goes straight.<br>Rough: roll −2.<br>Sand: roll −3, but the wedge gets a full swing.<br>Water: +1 stroke, replay.<br>The putter stops in sand or water and drops in if it crosses the cup. Finish within one square of the cup for a free tap-in.</p></div>
 <script>
 const W=19,H=29,S=30,CLUBS={Driver:[10,17],Iron:[6,11],Wedge:[3,7],Putter:[1,4]};
 const COL={r:'#2f9e44',f:'#7ed957',g:'#3ee68a',s:'#ffd43b',w:'#1c9cf6'};
@@ -71,18 +73,20 @@ scores=[];try{scores=JSON.parse(localStorage.getItem(key()))||[]}catch(e){}
 try{localStorage.setItem('links-seed',seed)}catch(e){}
 try{history.replaceState(null,'',/^[A-Za-z0-9-]+$/.test(seed)?'#'+seed:location.pathname+location.search)}catch(e){}
 tee(scores.length<9?scores.length:0)}
-function tee(n){hole=n;h=make(seed,n);ball=h.tee;strokes=0;roll=0;opts=[];trail=[ball];done=scores[n]!=null;
+function tee(n){hole=n;h=make(seed,n);ball=h.tee;strokes=0;roll=0;shape=0;opts=[];trail=[ball];done=scores[n]!=null;
 say(done?'Round complete. Your scorecard is in the menu.':'Pick a club and swing.');draw()}
 const say=t=>$('msg').textContent=t;
 function pick(name){club=name;const[lo,hi]=CLUBS[name],n=lo+Math.floor(Math.random()*(hi-lo+1));
 const lie=at(ball),cost=lie==='r'?2:lie==='s'&&name!=='Wedge'?3:0;roll=Math.max(1,n-cost);opts=[];
 for(const[dx,dy]of[[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]]){
+if(shape&&name!=='Putter'){const a=shape*Math.PI/9,c=Math.cos(a),n=Math.sin(a),q=[ball[0]+Math.round(roll*(dx*c-dy*n)),ball[1]+Math.round(roll*(dx*n+dy*c))];
+if(q[0]>=0&&q[0]<W&&q[1]>=0&&q[1]<H)opts.push(q);continue}
 let p=ball,ok=true;for(let k=0;k<roll;k++){p=[p[0]+dx,p[1]+dy];
 if(p[0]<0||p[0]>=W||p[1]<0||p[1]>=H){ok=false;break}
 if(name==='Putter'&&(same(p,h.cup)||'sw'.includes(at(p))))break}
 if(ok)opts.push(p)}
 say(name+' rolled '+n+(roll<n?', your lie makes it '+roll:'')+(opts.length?'. Tap a circle.':'. Every direction is out of bounds.'));draw()}
-function move(p){strokes++;opts=[];roll=0;
+function move(p){strokes++;opts=[];roll=0;shape=0;
 if(at(p)==='w'){strokes++;say('Splash. One penalty stroke, play again from the same spot.')}
 else{ball=p;trail.push(p);const near=Math.max(Math.abs(p[0]-h.cup[0]),Math.abs(p[1]-h.cup[1]));
 if(!near)sink('Holed it. ');
@@ -91,7 +95,7 @@ else say({r:'In the rough.',f:'On the fairway.',g:'On the green.',s:'In the sand
 draw()}
 function sink(word){ball=h.cup;done=true;scores[hole]=strokes;save();
 const d=strokes-h.par;say(word+strokes+' strokes, '+(d?(d>0?'+':'')+d:'even')+'.')}
-let rolling=false;
+let rolling=false,shape=0;
 const beside=()=>!done&&Math.max(Math.abs(ball[0]-h.cup[0]),Math.abs(ball[1]-h.cup[1]))===1;
 function tapIn(){const course=h,from=ball,t0=performance.now();rolling=true;
 const step=t=>{if(h!==course){rolling=false;draw();return}
@@ -115,15 +119,18 @@ $('card').innerHTML='<tr><th>Hole</th>'+pars.map((_,i)=>`<td>${i+1}</td>`).join(
 for(const b of $('clubs').children)b.setAttribute('aria-pressed',b.dataset.c===club);
 for(const b of $('clubs').children)b.disabled=done||roll>0||beside()||rolling;
 const sw=$('swing');sw.textContent=done?(hole<8?'Next hole':'New course'):rolling?'Rolling':beside()?'Tap in':roll?(opts.length?'Tap a circle':'Take stroke'):'Swing';
-sw.disabled=rolling||(roll>0&&opts.length>0)}
+sw.disabled=rolling||(roll>0&&opts.length>0);
+if(club==='Putter')shape=0;
+for(const b of $('shapes').children){const v=+b.dataset.s;b.setAttribute('aria-pressed',v===shape);b.disabled=done||roll>0||rolling||beside()||(club==='Putter'&&v!==0)}}
 for(const n in CLUBS){const b=document.createElement('button');b.dataset.c=n;b.innerHTML=n+'<small>'+CLUBS[n].join('–')+'</small>';b.onclick=()=>{club=n;draw()};$('clubs').append(b)}
 cv.onclick=e=>{const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*570/r.width,py=(e.clientY-r.top)*870/r.height;
 const d=p=>Math.hypot(mid(p)[0]-px,mid(p)[1]-py),p=[...opts].sort((a,b)=>d(a)-d(b))[0];if(p&&d(p)<45)move(p)};
 const shut=()=>$('menu').hidden=true;
 $('burger').onclick=()=>$('menu').hidden=false;$('close').onclick=shut;
+for(const b of $('shapes').children)b.onclick=()=>{shape=+b.dataset.s;draw()};
 $('load').onclick=()=>{start($('seed').value);shut()};$('rand').onclick=()=>{start('');shut()};
 $('seed').onkeydown=e=>{if(e.key==='Enter')$('load').click()};
-$('swing').onclick=()=>{if(rolling)return;if(beside())tapIn();else if(done)hole<8?tee(hole+1):start('');else if(!roll)pick(club);else if(!opts.length){strokes++;roll=0;say('Stroke counted. Swing again.');draw()}};
+$('swing').onclick=()=>{if(rolling)return;if(beside())tapIn();else if(done)hole<8?tee(hole+1):start('');else if(!roll)pick(club);else if(!opts.length){strokes++;roll=0;shape=0;say('Stroke counted. Swing again.');draw()}};
 onhashchange=()=>start(location.hash.slice(1));
 let last='';try{last=localStorage.getItem('links-seed')||''}catch(e){}
 start(location.hash.slice(1)||last);
