@@ -9,5 +9,41 @@ Version numbers are MAJOR.FEATURE.FIX.
 To release: set VERSION in index.html and "semver" in version.json to the same number, add an entry here, and leave sw.js unchanged.
 The "version": 3 field in version.json only lets earlier test copies see this update; leave it as it is.
 
+## 2.0.2
+- Wind shows as a large marker on the course.
+
+## 2.0.1
+- Mulligan moved onto the course; it appears only when you can use it.
+
+## 2.0.0
+- Hole-in-one celebration, badges, Daily Course and streak, mulligan, wind, short par 3s on holes 3 and 7. Courses differ from 1.x.
+
+## 1.3.3
+- Player card shows a small "tap to go back" note.
+
+## 1.3.2
+- Play seed button sits beside the seed box.
+
+## 1.3.1
+- Player card has no Back button, for clean screenshots. Tap the card to close it.
+
+## 1.3.0
+- Removed Share card for now.
+
+## 1.2.2
+- Share card no longer shows a second card under the first.
+
+## 1.2.1
+- Player card restyled to match the app.
+
+## 1.2.0
+- Share the player card as a picture.
+
+## 1.1.1
+- Check for updates shows in the menu everywhere again.
+
+## 1.1.0
+- Player card, round history, back up and restore. Hidden buttons now stay hidden.
+
 ## 1.0.0
 - First numbered release: seeded nine-hole courses, four clubs, call your shot, free tap-in, manual updates.
