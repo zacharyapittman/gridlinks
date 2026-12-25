@@ -61,13 +61,14 @@ p{color:var(--mute);line-height:1.5}
 <div class="row"><button id="daily">Daily course</button><button id="rand">Random course</button></div>
 <div class="row"><button id="opencard">Player card</button><button id="openhist">Round history</button></div>
 <table id="card"></table>
-<p>Pick a club, swing, then tap a circle.<br>One mulligan per round undoes your last shot.<br>Wind (shown on the course) pushes every shot except putts; the circles already include it.<br>Call your shot before swinging: slight left or right turns it about 20°. The putter only goes straight.<br>Rough: roll −2.<br>Sand: roll −3, but the wedge gets a full swing.<br>Water: +1 stroke, replay.<br>The putter stops in sand or water and drops in if it crosses the cup. Finish within one square of the cup for a free tap-in.</p>
+<p>Pick a club, swing, then tap a circle.<br>One mulligan per round undoes your last shot.<br>The wind sock shows the wind: limp is calm, drooping is 1 square, flying straight is 2. Wind pushes every shot except putts; the circles already include it.<br>Call your shot before swinging: slight left or right turns it about 20°. Slight left or right always moves at least one square to that side.<br>Rough: roll −2.<br>Sand: roll −3, but the wedge gets a full swing.<br>Water: +1 stroke, replay.<br>The putter stops in sand or water and drops in if it crosses the cup. Finish within one square of the cup for a free tap-in (after your tee shot it counts as a stroke).</p>
 <div class="row" id="bkrow" hidden><button id="backup">Back up</button><button id="restore">Restore</button><input type="file" id="file" accept=".txt,.json" hidden></div>
 <div class="row" id="uprow"><button id="update">Check for updates</button></div><div id="ver"></div></div>
 <div class="panel" id="pcard" hidden>
 <div class="pc"><div class="pch"><small>GRID LINKS</small><b>Player Card</b></div>
 <label>Player <input id="pname" maxlength="24" placeholder="Your name"></label><div id="stats"></div></div><div class="tip">tap to go back</div></div>
 <div class="panel" id="hist" hidden><button class="back">Back</button><div id="list"></div></div>
+<div class="panel" id="end" hidden><div class="pc" style="text-align:center"><b style="font-size:20px">Round complete</b><div id="final" style="font-size:52px;font-weight:800;color:var(--lime)"></div><div id="topar"></div><table id="endcard" style="font-size:11px"></table><div class="row"><button id="next" style="background:var(--lime);color:var(--bg)">Next Round</button></div><button id="view">View course</button></div></div>
 <div class="panel" id="ace" hidden><div><b>HOLE<br>IN ONE!</b><p>tap to keep playing</p></div></div>
 <script>
 const W=19,H=29,S=30,CLUBS={Driver:[10,17],Iron:[6,11],Wedge:[3,7],Putter:[1,4]};
@@ -105,14 +106,16 @@ say(done?'Round complete. Your scorecard is in the menu.':'Pick a club and swing
 const say=t=>$('msg').textContent=t;
 function pick(name){club=name;prev=null;const[lo,hi]=CLUBS[name],n=lo+Math.floor(Math.random()*(hi-lo+1));
 const lie=at(ball),cost=lie==='r'?2:lie==='s'&&name!=='Wedge'?3:0;roll=Math.max(1,n-cost);opts=[];
+const w=wind(seed,hole),putt=name==='Putter',out=p=>p[0]<0||p[0]>=W||p[1]<0||p[1]>=H;
 for(const[dx,dy]of[[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]]){
-if(shape&&name!=='Putter'){const a=shape*Math.PI/9,c=Math.cos(a),n=Math.sin(a),q=[ball[0]+Math.round(roll*(dx*c-dy*n)),ball[1]+Math.round(roll*(dx*n+dy*c))];
-if(q[0]>=0&&q[0]<W&&q[1]>=0&&q[1]<H)opts.push(q);continue}
-let p=ball,ok=true;for(let k=0;k<roll;k++){p=[p[0]+dx,p[1]+dy];
-if(p[0]<0||p[0]>=W||p[1]<0||p[1]>=H){ok=false;break}
-if(name==='Putter'&&(same(p,h.cup)||'sw'.includes(at(p))))break}
-if(ok)opts.push(p)}
-const w=wind(seed,hole);if(w&&name!=='Putter')opts=opts.map(p=>[p[0]+w.dx,p[1]+w.dy]).filter(p=>p[0]>=0&&p[0]<W&&p[1]>=0&&p[1]<H);
+let ox=dx*roll,oy=dy*roll;
+if(shape){const a=shape*Math.PI/9,c=Math.cos(a),n=Math.sin(a);ox=Math.round(roll*(dx*c-dy*n));oy=Math.round(roll*(dx*n+dy*c))}
+if(w&&!putt){ox+=w.dx;oy+=w.dy}
+if(shape){while(shape*(dx*oy-dy*ox)<=0){ox-=dy*shape;oy+=dx*shape}if(roll===1&&(putt||!w)){ox=Math.sign(ox);oy=Math.sign(oy)}}
+const len=Math.max(Math.abs(ox),Math.abs(oy));let p=ball;
+for(let k=1;k<=len;k++){p=[ball[0]+Math.round(ox*k/len),ball[1]+Math.round(oy*k/len)];
+if(putt&&(out(p)||same(p,h.cup)||'sw'.includes(at(p))))break}
+if(!out(p)&&!same(p,ball))opts.push(p)}
 say(name+' rolled '+n+(roll<n?', your lie makes it '+roll:'')+(opts.length?'. Tap a circle.':'. Every direction is out of bounds.'));draw()}
 function move(p){prev={ball,strokes,trail:[...trail]};strokes++;opts=[];roll=0;shape=0;
 if(at(p)==='w'){strokes++;flag('w');say('Splash. One penalty stroke, play again from the same spot.')}
@@ -159,40 +162,45 @@ function badges(all){const box=el('div','badges');for(const[name,got]of[
 ['Under par round',all.some(r=>diff(r)<0)],['Sand save',all.some(r=>r.f?.ss)],['Dry round',all.some(r=>r.f&&!r.f.w)],
 ['No mulligan',all.some(r=>r.f&&!r.f.m)],['10 rounds',all.length>=10],['7-day streak',streak(all)>=7]])box.append(el('span',got?'got':'',name));return box}
 function sink(word){ball=h.cup;done=true;scores[hole]=strokes;prev=null;if(sand&&strokes<=h.par)flag('ss');save();record();if(strokes===1)ace();
-const d=strokes-h.par;say(word+strokes+' strokes, '+(d?(d>0?'+':'')+d:'even')+'.')}
+const d=strokes-h.par;say(word+strokes+' strokes, '+(d?(d>0?'+':'')+d:'even')+'.');
+if(hole===8&&nine(scores)){const s0=seed;setTimeout(()=>{if(seed===s0&&done&&hole===8)finish()},900)}}
+function finish(){const pars=scores.map((_,i)=>make(seed,i).par);$('final').textContent=total(scores);const n=total(scores)-total(pars);$('topar').textContent=n?par(n)+' to par':'Even par';$('endcard').innerHTML=$('card').innerHTML;$('end').hidden=false}
 let rolling=false,shape=0;
 const beside=()=>!done&&Math.max(Math.abs(ball[0]-h.cup[0]),Math.abs(ball[1]-h.cup[1]))===1;
 function tapIn(){const course=h,from=ball,t0=performance.now();rolling=true;
 const step=t=>{if(h!==course){rolling=false;draw();return}
 const k=Math.min(1,Math.max(0,(t-t0)/500));ball=[from[0]+(h.cup[0]-from[0])*k,from[1]+(h.cup[1]-from[1])*k];
-if(k===1){rolling=false;trail.push(h.cup);sink('Tapped in. ')}draw();if(k<1)requestAnimationFrame(step)};
+if(k===1){rolling=false;trail.push(h.cup);if(strokes===1)strokes=2;sink('Tapped in. ')}draw();if(k<1)requestAnimationFrame(step)};
 draw();requestAnimationFrame(step)}
 const mid=p=>[p[0]*S+15,p[1]*S+15];
 function circle(p,r,fill){x.beginPath();x.arc(...mid(p),r,0,7);if(fill){x.fillStyle=fill;x.fill()}x.stroke()}
+let back;const sockX=()=>h.cup[0]<W/2?500:70;
+function sock(t){const g=wind(seed,hole),m=g?+g.t[1]:0,px=sockX(),len=[30,38,56][m];
+x.save();x.lineCap=x.lineJoin='round';x.strokeStyle='#1f2b4d';x.lineWidth=4;x.beginPath();x.moveTo(px,72);x.lineTo(px,142);x.stroke();
+let a=1.4;if(m){a=Math.atan2(g.dy,g.dx);if(m===1){if(g.dx)a+=g.dx*.5;a+=Math.sin(t/420)*.18}}
+x.translate(px,75);x.rotate(a);const top=[],low=[];
+for(let k=0;k<=8;k++){const f=k/8,y=m===2?Math.sin(t/90-k*.8)*5*f:m?Math.sin(t/300-k*.5)*3*f:0,r=11-6*f;top.push([f*len,y-r]);low.unshift([f*len,y+r])}
+x.beginPath();[...top,...low].forEach(p=>x.lineTo(...p));x.closePath();x.fillStyle='#fff';x.lineWidth=2.5;x.fill();x.stroke();x.restore()}
+function overlay(t){sock(t);x.strokeStyle='#1f2b4d';x.lineWidth=2;x.strokeRect(h.tee[0]*S+9,h.tee[1]*S+9,12,12);circle(ball,11,'#fff');
+x.strokeStyle='#c0262c';opts.forEach(p=>circle(p,14,'#ffffff99'))}
+function spin(t){if(back&&wind(seed,hole)){const px=sockX();x.putImageData(back,(px-65)*2,20);x.save();x.beginPath();x.rect(px-65,10,130,140);x.clip();overlay(t);x.restore()}requestAnimationFrame(spin)}
 function draw(){h.g.forEach((row,y)=>row.forEach((t,i)=>{x.fillStyle=COL[t];x.fillRect(i*S,y*S,S,S);x.strokeStyle='#4f7fa055';x.lineWidth=1;x.strokeRect(i*S+.5,y*S+.5,S,S);
 x.strokeStyle='#1f2b4d55';x.beginPath();if(t==='w'){x.arc(i*S+15,y*S+15,7,.3,2.8)}else if(t==='s'){for(const[a,b]of[[8,9],[20,14],[12,22]])x.rect(i*S+a,y*S+b,1,1)}else if(t==='r'){x.moveTo(i*S+11,y*S+19);x.lineTo(i*S+14,y*S+13);x.lineTo(i*S+16,y*S+19)}x.stroke()}));
 x.strokeStyle='rgba(255,255,255,.65)';x.lineWidth=10;x.lineCap=x.lineJoin='round';x.beginPath();trail.forEach(p=>x.lineTo(...mid(p)));x.stroke();
 x.strokeStyle='#1f2b4d';x.lineWidth=2;
 const[cx,cy]=mid(h.cup);circle(h.cup,8,'#1f2b4d');x.beginPath();x.moveTo(cx,cy);x.lineTo(cx,cy-42);x.stroke();x.fillStyle='#d23f31';x.fillRect(cx,cy-42,24,15);
-const gust=wind(seed,hole);if(gust&&!done){const dir=gust.t[0],m=+gust.t[1],px=h.cup[0]<W/2?500:70,len=m===2?54:38;
-x.save();x.lineWidth=3;x.strokeStyle='#1f2b4d';x.beginPath();x.moveTo(px,75);x.lineTo(px,140);x.stroke();
-x.translate(px,75);x.rotate({'→':0,'↓':1,'←':2,'↑':3}[dir]*Math.PI/2);
-for(let k=0;k<4;k++){const a=k*len/4,b=a+len/4,u=13-a*8/len,v=13-b*8/len;x.fillStyle=k%2?'#fff':'#ff6a00';x.beginPath();x.moveTo(a,-u);x.lineTo(b,-v);x.lineTo(b,v);x.lineTo(a,u);x.fill()}
-x.restore();x.fillStyle='#fff';x.font='800 24px Manrope,system-ui,sans-serif';x.textAlign='center';x.fillText(dir+m,px,166)}
-x.strokeRect(h.tee[0]*S+9,h.tee[1]*S+9,12,12);circle(ball,11,'#fff');
-x.strokeStyle='#c0262c';opts.forEach(p=>circle(p,14,'#ffffff99'));
+const px=sockX();back=x.getImageData((px-65)*2,20,260,280);overlay(performance.now());
 const sum=a=>a.reduce((t,v)=>t+(v||0),0),pars=[...Array(9)].map((_,i)=>make(seed,i).par);
 $('info').textContent=`Hole ${hole+1}/9, par ${h.par}\nstrokes ${done?scores[hole]:strokes}`;
 const over=pars.reduce((t,v,i)=>t+(scores[i]==null?0:scores[i]-v),0);
 $('total').textContent=`${sum(scores)} (${over>0?'+'+over:over||'even'})`;
-$('card').innerHTML='<tr><th>Hole</th>'+pars.map((_,i)=>`<td>${i+1}</td>`).join('')+'<th>Total</th></tr><tr><th>Par</th>'+pars.map(v=>`<td>${v}</td>`).join('')+`<td>${sum(pars)}</td></tr><tr><th>You</th>`+pars.map((_,i)=>`<td>${scores[i]??''}</td>`).join('')+`<td>${sum(scores)||''}</td></tr>`;
+$('card').innerHTML='<tr><th>Hole</th>'+pars.map((_,i)=>`<td>${i+1}</td>`).join('')+'<th>Total</th></tr><tr><th>Par</th>'+pars.map(v=>`<td>${v}</td>`).join('')+`<td>${sum(pars)}</td></tr><tr><th>You</th>`+pars.map((_,i)=>`<td>${scores[i]??''}</td>`).join('')+`<td>${sum(scores)||''}</td></tr><tr><th>+/−</th>`+pars.map((v,i)=>`<td>${scores[i]==null?'':par(scores[i]-v)}</td>`).join('')+`<td>${scores.some(v=>v!=null)?par(over):''}</td></tr>`;
 for(const b of $('clubs').children)b.setAttribute('aria-pressed',b.dataset.c===club);
 for(const b of $('clubs').children)b.disabled=done||roll>0||beside()||rolling;
-const sw=$('swing');sw.textContent=done?(hole<8?'Next hole':'New course'):rolling?'Rolling':beside()?'Tap in':roll?(opts.length?'Tap a circle':'Take stroke'):'Swing';
+const sw=$('swing');sw.textContent=done?(hole<8?'Next hole':'Next Round'):rolling?'Rolling':beside()?'Tap in':roll?(opts.length?'Tap a circle':'Take stroke'):'Swing';
 sw.disabled=rolling||(roll>0&&opts.length>0);
-if(club==='Putter')shape=0;
 $('mull').hidden=!prev||!!flags.m||done||rolling;
-for(const b of $('shapes').children){const v=+b.dataset.s;b.setAttribute('aria-pressed',v===shape);b.disabled=done||roll>0||rolling||beside()||(club==='Putter'&&v!==0)}}
+for(const b of $('shapes').children){const v=+b.dataset.s;b.setAttribute('aria-pressed',v===shape);b.disabled=done||roll>0||rolling||beside()}}
 for(const n in CLUBS){const b=document.createElement('button');b.dataset.c=n;b.innerHTML=n+'<small>'+CLUBS[n].join('–')+'</small>';b.onclick=()=>{club=n;draw()};$('clubs').append(b)}
 cv.onclick=e=>{const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*570/r.width,py=(e.clientY-r.top)*870/r.height;
 const d=p=>Math.hypot(mid(p)[0]-px,mid(p)[1]-py),p=[...opts].sort((a,b)=>d(a)-d(b))[0];if(p&&d(p)<45)move(p)};
@@ -205,14 +213,15 @@ for(const b of document.querySelectorAll('.back'))b.onclick=()=>b.parentElement.
 $('pname').oninput=e=>put('gl-name',e.target.value);$('backup').onclick=backup;$('restore').onclick=()=>$('file').click();
 $('file').onchange=e=>{if(e.target.files[0])restore(e.target.files[0]);e.target.value=''};
 $('mull').onclick=()=>{if(!prev||flags.m)return;({ball,strokes,trail}=prev);prev=null;sand=at(ball)==='s';roll=0;opts=[];flag('m');say('Mulligan. Swing again.');draw()};
+$('next').onclick=()=>{$('end').hidden=true;start('')};$('view').onclick=()=>$('end').hidden=true;
 $('daily').onclick=()=>{start('Daily '+day(new Date()));shut()};$('ace').onclick=()=>$('ace').hidden=true;
 $('load').onclick=()=>{start($('seed').value);shut()};$('rand').onclick=()=>{start('');shut()};
 $('seed').onkeydown=e=>{if(e.key==='Enter')$('load').click()};
 $('swing').onclick=()=>{if(rolling)return;if(beside())tapIn();else if(done)hole<8?tee(hole+1):start('');else if(!roll)pick(club);else if(!opts.length){strokes++;roll=0;shape=0;say('Stroke counted. Swing again.');draw()}};
 onhashchange=()=>start(location.hash.slice(1));
 let last='';try{last=localStorage.getItem('links-seed')||''}catch(e){}
-start(location.hash.slice(1)||last);
-const VERSION='2.0.5';
+start(location.hash.slice(1)||last);requestAnimationFrame(spin);
+const VERSION='2.1.0';
 for(const t of['gesturestart','dblclick'])document.addEventListener?.(t,e=>e.preventDefault(),{passive:false});let newer=false;
 $('ver').textContent='Version '+VERSION;
 let hosted=false;
