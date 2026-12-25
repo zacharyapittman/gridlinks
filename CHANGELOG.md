@@ -9,6 +9,15 @@ Version numbers are MAJOR.FEATURE.FIX.
 To release: set VERSION in index.html and "semver" in version.json to the same number, add an entry here, and leave sw.js unchanged.
 The "version": 3 field in version.json only lets earlier test copies see this update; leave it as it is.
 
+## 2.0.5
+- Wind sock stands on the course like the hole flag.
+
+## 2.0.4
+- Wind is shown by a wind sock.
+
+## 2.0.3
+- Accidental zooming is turned off.
+
 ## 2.0.2
 - Wind shows as a large marker on the course.
 

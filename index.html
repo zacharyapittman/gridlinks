@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Grid Links</title>
 <meta name="claude:search" content="Grid Links is a golf-on-paper game. Choose a club, roll for distance and move your ball in a straight line across a graph-paper course. Typing the same seed gives the same nine holes, so friends can compete.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0e1013">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
@@ -19,7 +19,7 @@ input,button{font:inherit;font-weight:600;color:var(--ink);background:var(--card
 button:active{transform:scale(.97)}button:disabled{opacity:.4}:focus-visible{outline:2px solid var(--lime)}
 #burger{border:0;font-size:20px;padding:4px 10px}
 #board{flex:1;min-height:0;position:relative}
-canvas{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border-radius:18px;box-shadow:0 6px 20px #0008;touch-action:manipulation}
+canvas{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border-radius:18px;box-shadow:0 6px 20px #0008;touch-action:pan-y}
 #msg{height:18px;line-height:18px;font-size:13px;color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #shapes{display:flex;gap:4px}#shapes button{flex:1;padding:5px 2px;font-size:12px;border-radius:12px}#shapes button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #bar{display:flex;gap:6px}#clubs{display:flex;flex:4;gap:2px;background:var(--card);border-radius:16px;padding:3px}
@@ -39,7 +39,8 @@ table{border-collapse:collapse;width:100%;text-align:center;font-size:12px;backg
 .five{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}.five span{background:var(--bg);border-radius:12px;padding:10px 0;font-size:17px;font-weight:800;color:var(--lime)}
 details{background:var(--card);border-radius:12px;padding:10px;margin-top:8px}.holes{display:grid;grid-template-columns:repeat(9,1fr);text-align:center;margin-top:8px;row-gap:4px}
 .holes span{justify-self:center;width:24px;line-height:22px;border:1px solid transparent}.holes .u{border-color:var(--lime);border-radius:50%}.holes .o{border-color:var(--mute)}
-#wind{position:absolute;left:8px;top:8px;pointer-events:none;background:#0e1013cc;border:2px solid #fff;border-radius:14px;padding:6px 12px;font-size:20px;font-weight:800;animation:gust 1.4s ease-in-out infinite alternate}@keyframes gust{to{opacity:.65;transform:scale(1.06)}}
+
+*{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text;font-size:16px}
 #seed{flex:2.5}#shotrow{display:flex;gap:6px}#shapes{flex:1}#mull{position:absolute;right:8px;bottom:8px;padding:10px 14px;font-size:14px;font-weight:800;background:var(--bg);border:2px solid var(--lime);box-shadow:0 4px 12px #0009}
 .badges{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}.badges span{border:1px solid var(--line);border-radius:10px;padding:4px;text-align:center;font-size:12px;opacity:.35}.badges .got{opacity:1;border-color:var(--lime);color:var(--lime)}
 #ace{justify-content:center;align-items:center;text-align:center;overflow:hidden}#ace b{font-size:64px;line-height:1;color:var(--lime);display:block;animation:pop .6s cubic-bezier(.2,2,.4,1)}
@@ -48,7 +49,7 @@ details{background:var(--card);border-radius:12px;padding:10px;margin-top:8px}.h
 p{color:var(--mute);line-height:1.5}
 </style></head><body><main>
 <header><h1>Grid Links</h1><div id="info"></div><div id="total"></div><button id="burger" aria-label="Menu">☰</button></header>
-<div id="board"><canvas id="c" width="390" height="600" aria-label="Golf course"></canvas><button id="mull" hidden>↶ Mulligan</button><div id="wind" hidden></div></div>
+<div id="board"><canvas id="c" width="390" height="600" aria-label="Golf course"></canvas><button id="mull" hidden>↶ Mulligan</button></div>
 <div id="msg" role="status"></div>
 <div id="shotrow"><div id="shapes" role="group" aria-label="Shot shape"><button data-s="-1">↖ Slight left</button><button data-s="0">↑ Straight</button><button data-s="1">Slight right ↗</button></div>
 </div>
@@ -173,12 +174,15 @@ x.strokeStyle='#1f2b4d55';x.beginPath();if(t==='w'){x.arc(i*S+15,y*S+15,7,.3,2.8
 x.strokeStyle='rgba(255,255,255,.65)';x.lineWidth=10;x.lineCap=x.lineJoin='round';x.beginPath();trail.forEach(p=>x.lineTo(...mid(p)));x.stroke();
 x.strokeStyle='#1f2b4d';x.lineWidth=2;
 const[cx,cy]=mid(h.cup);circle(h.cup,8,'#1f2b4d');x.beginPath();x.moveTo(cx,cy);x.lineTo(cx,cy-42);x.stroke();x.fillStyle='#d23f31';x.fillRect(cx,cy-42,24,15);
+const gust=wind(seed,hole);if(gust&&!done){const dir=gust.t[0],m=+gust.t[1],px=h.cup[0]<W/2?500:70,len=m===2?54:38;
+x.save();x.lineWidth=3;x.strokeStyle='#1f2b4d';x.beginPath();x.moveTo(px,75);x.lineTo(px,140);x.stroke();
+x.translate(px,75);x.rotate({'→':0,'↓':1,'←':2,'↑':3}[dir]*Math.PI/2);
+for(let k=0;k<4;k++){const a=k*len/4,b=a+len/4,u=13-a*8/len,v=13-b*8/len;x.fillStyle=k%2?'#fff':'#ff6a00';x.beginPath();x.moveTo(a,-u);x.lineTo(b,-v);x.lineTo(b,v);x.lineTo(a,u);x.fill()}
+x.restore();x.fillStyle='#fff';x.font='800 24px Manrope,system-ui,sans-serif';x.textAlign='center';x.fillText(dir+m,px,166)}
 x.strokeRect(h.tee[0]*S+9,h.tee[1]*S+9,12,12);circle(ball,11,'#fff');
 x.strokeStyle='#c0262c';opts.forEach(p=>circle(p,14,'#ffffff99'));
 const sum=a=>a.reduce((t,v)=>t+(v||0),0),pars=[...Array(9)].map((_,i)=>make(seed,i).par);
 $('info').textContent=`Hole ${hole+1}/9, par ${h.par}\nstrokes ${done?scores[hole]:strokes}`;
-const gust=wind(seed,hole);$('wind').hidden=!gust||done;
-if(gust)$('wind').textContent=`${gust.t[0]} WIND ${gust.t[1]}`;
 const over=pars.reduce((t,v,i)=>t+(scores[i]==null?0:scores[i]-v),0);
 $('total').textContent=`${sum(scores)} (${over>0?'+'+over:over||'even'})`;
 $('card').innerHTML='<tr><th>Hole</th>'+pars.map((_,i)=>`<td>${i+1}</td>`).join('')+'<th>Total</th></tr><tr><th>Par</th>'+pars.map(v=>`<td>${v}</td>`).join('')+`<td>${sum(pars)}</td></tr><tr><th>You</th>`+pars.map((_,i)=>`<td>${scores[i]??''}</td>`).join('')+`<td>${sum(scores)||''}</td></tr>`;
@@ -208,7 +212,8 @@ $('swing').onclick=()=>{if(rolling)return;if(beside())tapIn();else if(done)hole<
 onhashchange=()=>start(location.hash.slice(1));
 let last='';try{last=localStorage.getItem('links-seed')||''}catch(e){}
 start(location.hash.slice(1)||last);
-const VERSION='2.0.2';let newer=false;
+const VERSION='2.0.5';
+for(const t of['gesturestart','dblclick'])document.addEventListener?.(t,e=>e.preventDefault(),{passive:false});let newer=false;
 $('ver').textContent='Version '+VERSION;
 let hosted=false;
 $('update').onclick=async()=>{const b=$('update');if(!hosted){b.textContent='Updates work in your installed app';return}b.disabled=true;
