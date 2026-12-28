@@ -243,14 +243,17 @@ $('pname').oninput=e=>put('gl-name',e.target.value);$('backup').onclick=backup;$
 $('file').onchange=e=>{if(e.target.files[0])restore(e.target.files[0]);e.target.value=''};
 $('mull').onclick=()=>{if(!prev||flags.m)return;({ball,strokes,trail}=prev);prev=null;sand=at(ball)==='s';roll=0;opts=[];wait=false;flag('m');say('Mulligan. Swing again.');draw()};
 function picture(){const rows=[...$('endcard').rows].map(t=>[...t.cells].map(c=>c.textContent));
-const lines=party?[...$('topar').children].map(d=>d.children[0].textContent.trim()+'   '+d.children[1].textContent):[$('topar').textContent];
-const c=document.createElement('canvas'),H2=250+lines.length*46+rows.length*44;c.width=720;c.height=H2;const g=c.getContext('2d');
-const text=(t,px,y,size,color,max)=>{g.font=`800 ${size}px Manrope,system-ui,sans-serif`;g.fillStyle=color;g.fillText(t,px,y,max)};
-g.fillStyle='#101114';g.fillRect(0,0,720,H2);g.textAlign='center';
-text('GRID LINKS',360,50,24,'#4ade80');text(party?$('final').textContent:$('final').textContent+' strokes',360,110,48,'#fff',680);
-let y=170;for(const t of lines){text(t,360,y,28,'#fff',680);y+=46}
-for(const row of rows){row.forEach((t,i)=>{const px=i===0?100:i===row.length-1?630:201+(i-1)*42;text(t,px,y+20,20,'#fff',i===0?150:i===row.length-1?140:40)});g.fillStyle='#ffffff22';g.fillRect(20,y+32,680,1);y+=44}
-text('Seed: '+seed,360,y+40,24,'#c9ccd1',680);return c}
+const pars=[...Array(9)].map((_,i)=>make(seed,i).par),who=(party?party.map((p,i)=>({name:p.name,sc:p.scores,color:COLORS[i]})):[{sc:scores}]).map(p=>({...p,t:total(p.sc)})).sort((a,b)=>a.t-b.t);
+const c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');
+const text=(t,px,y,size,color,max,align='center')=>{g.textAlign=align;g.font=`800 ${size}px Manrope,system-ui,sans-serif`;g.fillStyle=color;g.fillText(t,px,y,max)};
+g.fillStyle='#101114';g.fillRect(0,0,1080,1920);text('Grid Links',540,170,120,'#fff');g.fillStyle='#4ade80';g.fillRect(450,205,180,10);
+const top=260,bottom=1780-rows.length*60;
+if(!party){const y=(top+bottom)/2;text(par(who[0].t-total(pars)),540,y+80,340,'#4ade80');text(who[0].t+' strokes',540,y+190,60,'#c9ccd1')}
+else{text($('final').textContent,540,top+80,72,'#4ade80',1000);const step=Math.min(190,(bottom-top-130)/who.length);let y=top+130+(bottom-top-130-step*who.length)/2;
+for(const p of who){const m=y+step/2,d=p.t-total(pars);g.beginPath();g.arc(100,m,18,0,7);g.fillStyle=p.color;g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.stroke();
+text((1+who.filter(q=>q.t<p.t).length)+'. '+p.name,145,m+18,52,'#fff',540,'left');text(par(d),990,m+step*.12,step*.5,'#4ade80',260,'right');text(p.t+' strokes',990,m+step*.4,Math.min(32,step*.22),'#c9ccd1',260,'right');y+=step}}
+let y=bottom+20;for(const row of rows){row.forEach((t,i)=>{const px=i===0?120:i===row.length-1?955:253+(i-1)*67;text(t,px,y+40,30,'#fff',i===0?180:i===row.length-1?170:62)});g.fillStyle='#ffffff22';g.fillRect(30,y+56,1020,2);y+=60}
+text('Seed: '+seed,540,1860,40,'#c9ccd1',1000);return c}
 $('share').onclick=()=>picture().toBlob(async blob=>{const f=new File([blob],'gridlinks-results.png',{type:'image/png'});
 if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
 const a=el('a','');a.href=URL.createObjectURL(f);a.download=f.name;a.click()});
