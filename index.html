@@ -68,7 +68,7 @@ p{color:var(--mute);line-height:1.5}
 <div class="pc"><div class="pch"><small>GRID LINKS</small><b>Player Card</b></div>
 <label>Player <input id="pname" maxlength="24" placeholder="Your name"></label><div id="stats"></div></div><div class="tip">tap to go back</div></div>
 <div class="panel" id="hist" hidden><button class="back">Back</button><div id="list"></div></div>
-<div class="panel" id="end" hidden><div class="pc" style="text-align:center"><b style="font-size:20px">Round complete</b><div id="final" style="font-size:52px;font-weight:800;color:var(--lime)"></div><div id="topar"></div><table id="endcard" style="font-size:11px"></table><div class="row"><button id="next" style="background:var(--lime);color:var(--bg)">Next Round</button></div><button id="view">View course</button></div></div>
+<div class="panel" id="end" hidden><div class="pc" style="text-align:center"><b style="font-size:20px">Round complete</b><div id="final" style="font-size:52px;font-weight:800;color:var(--lime)"></div><div id="topar"></div><table id="endcard" style="font-size:11px"></table><div class="row"><button id="next" style="background:var(--lime);color:var(--bg)">Next Round</button></div><button id="quit" hidden>Exit pass and play</button><button id="view">View course</button></div></div>
 <div class="panel" id="intro" hidden><div class="pc"><b style="font-size:22px">How to play</b><p>Get from tee to cup in as few strokes as you can. Pick a club and a shot direction, then swing. The clubs go different distances based on the grid: Driver 10–17 squares, Iron 6–11, Wedge 3–7 and Putter 1–4. Tap one of the circles to move your ball. Rough and sand shorten shots, and water costs a stroke. Watch the wind sock. You get one mulligan per round. Have Fun!</p><div class="row"><button id="gotit" class="go">Let’s play</button></div></div></div>
 <div class="panel" id="pp" hidden><button class="back">Back</button><p>Enter 2 to 6 names, in playing order. Pass and play rounds don’t count toward your history or badges.</p><div id="names"></div><div class="row"><button id="ppgo" class="go">Start game</button></div><p id="pperr" role="alert"></p></div>
 <div class="panel" id="ace" hidden><div><b>HOLE<br>IN ONE!</b><p>tap to keep playing</p></div></div>
@@ -178,8 +178,11 @@ if(hole===8&&nine(scores)&&(!party||nextUp()<0)){const s0=seed;setTimeout(()=>{i
 const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const toPar=(sc,pars)=>pars.reduce((t,v,i)=>t+(sc[i]==null?0:sc[i]-v),0);
 function finish(){$('final').style.fontSize=party?'30px':'52px';if(party){const pars=[...Array(9)].map((_,i)=>make(seed,i).par),t=party.map(p=>total(p.scores)),best=Math.min(...t),w=party.filter((p,i)=>t[i]===best).map(p=>p.name);
-$('final').textContent=w.length>1?'Tie: '+w.join(' & '):w[0]+' wins!';$('topar').textContent=best+' strokes, '+par(best-total(pars))+' to par';$('endcard').innerHTML=$('card').innerHTML;$('end').hidden=false;return}
-const pars=scores.map((_,i)=>make(seed,i).par);$('final').textContent=total(scores);const n=total(scores)-total(pars);$('topar').textContent=n?par(n)+' to par':'Even par';$('endcard').innerHTML=$('card').innerHTML;$('end').hidden=false}
+$('final').textContent=w.length>1?'Tie: '+w.join(' & '):w[0]+' wins!';const order=party.map((_,i)=>i).sort((a,b)=>t[a]-t[b]);
+$('topar').innerHTML=order.map(i=>`<div class="st" style="padding:8px 4px"><span>${1+t.filter(v=>v<t[i]).length}. <span style="display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid #fff;background:${COLORS[i]}"></span> <b style="font-size:17px">${esc(party[i].name)}</b></span><span>${t[i]} strokes (${par(t[i]-total(pars))})</span></div>`).join('');
+$('endcard').innerHTML=$('card').innerHTML;const rows=[...$('endcard').rows].slice(2);order.forEach(i=>rows[i].parentNode.append(rows[i]));endButtons();return}
+const pars=scores.map((_,i)=>make(seed,i).par);$('final').textContent=total(scores);const n=total(scores)-total(pars);$('topar').textContent=n?par(n)+' to par':'Even par';$('endcard').innerHTML=$('card').innerHTML;endButtons()}
+function endButtons(){$('next').textContent=party?'Play another round':'Next Round';$('quit').hidden=!party;$('view').hidden=!!party;$('end').hidden=false}
 let rolling=false,shape=0;
 const beside=()=>!done&&Math.max(Math.abs(ball[0]-h.cup[0]),Math.abs(ball[1]-h.cup[1]))===1;
 function tapIn(){const course=h,from=ball,t0=performance.now();rolling=true;
@@ -214,7 +217,7 @@ $('card').innerHTML='<tr><th>Hole</th>'+pars.map((_,i)=>`<td>${i+1}</td>`).join(
 if(party)$('card').innerHTML='<tr><th>Hole</th>'+pars.map((_,i)=>`<td>${i+1}</td>`).join('')+'<th>Total</th></tr><tr><th>Par</th>'+pars.map(v=>`<td>${v}</td>`).join('')+`<td>${sum(pars)}</td></tr>`+party.map((p,k)=>{const sc=k===pi?scores:p.scores;return `<tr><th>${esc(p.name)}</th>`+pars.map((_,i)=>`<td>${sc[i]??''}</td>`).join('')+`<td>${sc.length?sum(sc)+' ('+par(toPar(sc,pars))+')':''}</td></tr>`}).join('');
 for(const b of $('clubs').children)b.setAttribute('aria-pressed',b.dataset.c===club);
 for(const b of $('clubs').children)b.disabled=done||wait||roll>0||beside()||rolling;
-const sw=$('swing');sw.textContent=wait?'Pass to '+party[nextUp()].name:done?(hole<8?'Next hole':'Next Round'):rolling?'Rolling':beside()?'Tap in':roll?(opts.length?'Tap a circle':'Take stroke'):'Swing';
+const sw=$('swing');sw.textContent=wait?'Pass to '+party[nextUp()].name:done?(hole<8?'Next hole':party?'See results':'Next Round'):rolling?'Rolling':beside()?'Tap in':roll?(opts.length?'Tap a circle':'Take stroke'):'Swing';
 sw.disabled=rolling||(roll>0&&opts.length>0);
 $('mull').hidden=!prev||!!flags.m||done||rolling;
 for(const b of $('shapes').children){const v=+b.dataset.s;b.setAttribute('aria-pressed',v===shape);b.disabled=done||wait||roll>0||rolling||beside()}}
@@ -230,6 +233,7 @@ for(const b of document.querySelectorAll('.back'))b.onclick=()=>b.parentElement.
 $('pname').oninput=e=>put('gl-name',e.target.value);$('backup').onclick=backup;$('restore').onclick=()=>$('file').click();
 $('file').onchange=e=>{if(e.target.files[0])restore(e.target.files[0]);e.target.value=''};
 $('mull').onclick=()=>{if(!prev||flags.m)return;({ball,strokes,trail}=prev);prev=null;sand=at(ball)==='s';roll=0;opts=[];wait=false;flag('m');say('Mulligan. Swing again.');draw()};
+$('quit').onclick=()=>{$('end').hidden=true;start('')};
 $('next').onclick=()=>{$('end').hidden=true;start('',!!party)};
 for(let i=0;i<6;i++){const e=el('input','');e.maxLength=10;e.placeholder='Player '+(i+1)+'';$('names').append(e)}
 $('openpp').onclick=()=>{$('pperr').textContent='';$('pp').hidden=false};
@@ -240,7 +244,7 @@ if(!read('gl-intro',0))$('intro').hidden=false;$('view').onclick=()=>$('end').hi
 $('daily').onclick=()=>{start('Daily '+day(new Date()));shut()};$('ace').onclick=()=>$('ace').hidden=true;
 $('load').onclick=()=>{start($('seed').value);shut()};$('rand').onclick=()=>{start('');shut()};
 $('seed').onkeydown=e=>{if(e.key==='Enter')$('load').click()};
-$('swing').onclick=()=>{if(rolling)return;if(wait)pass();else if(beside())tapIn();else if(done)hole<8?tee(hole+1):start('',!!party);else if(!roll)pick(club);else if(!opts.length){strokes++;roll=0;shape=0;say('Stroke counted.');turnEnd();draw()}};
+$('swing').onclick=()=>{if(rolling)return;if(wait)pass();else if(beside())tapIn();else if(done)hole<8?tee(hole+1):party?finish():start('');else if(!roll)pick(club);else if(!opts.length){strokes++;roll=0;shape=0;say('Stroke counted.');turnEnd();draw()}};
 onhashchange=()=>start(location.hash.slice(1));
 let last='';try{last=localStorage.getItem('links-seed')||''}catch(e){}
 start(location.hash.slice(1)||last);requestAnimationFrame(spin);
