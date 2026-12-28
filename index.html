@@ -27,7 +27,7 @@ canvas{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;bord
 #clubs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #bar #swing{flex:1.6;border:0;border-radius:16px;background:var(--lime);color:var(--bg);font-size:17px;font-weight:800;padding:2px}
 .panel{position:fixed;inset:0;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);z-index:5;max-width:430px;margin:auto;display:flex;flex-direction:column;font-size:14px}
-.panel[hidden]{display:none}
+.panel[hidden]{display:none}#end .pc{display:flex;flex-direction:column;min-height:0;max-height:100%}#endscroll{overflow-y:auto;min-height:0}#end .pc button{flex-shrink:0}
 .row{display:flex;gap:8px;margin:10px 0 6px}.row>*{flex:1}#load{background:var(--lime);color:var(--bg)}
 table{border-collapse:collapse;width:100%;text-align:center;font-size:12px;background:var(--card);border-radius:12px;overflow:hidden;margin-top:12px}td,th{border:1px solid var(--line);padding:5px 0}
 #ver,.tip{text-align:center;color:var(--mute);font-size:12px}
@@ -57,9 +57,10 @@ p{color:var(--mute);line-height:1.5}
 <div class="panel" id="menu" hidden><button id="close">Back to the course</button>
 <div class="row"><input id="seed" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" aria-label="Course seed" placeholder="Type a seed"><button id="load">Play seed</button></div>
 <div>Enter a seed on different devices to play the same course.</div>
-<div class="row"><button id="daily">Daily course</button><button id="rand">Random course</button></div>
-<div class="row"><button id="openpp">Pass and play</button><button id="openintro">How to play</button></div>
+<div class="row"><button id="daily">Daily course</button></div>
+<div class="row"><button id="rand">Solo play</button><button id="openpp">Pass and play</button></div>
 <div class="row"><button id="opencard">Player card</button><button id="openhist">Round history</button></div>
+<div class="row"><button id="openintro">How to play</button><button id="openlead">Leaderboard</button></div>
 <table id="card"></table>
 <p>Pick a club, swing, then tap a circle.<br>One mulligan per round undoes your last shot.<br>The wind sock shows the wind: limp is calm, drooping is 1 square, flying straight is 2. Wind pushes every shot except putts; the circles already include it.<br>Call your shot before swinging: slight left or right turns it about 20°. Slight left or right always moves at least one square to that side.<br>Rough: roll −2.<br>Sand: roll −3, but the wedge gets a full swing.<br>Water: +1 stroke, replay.<br>The putter stops in sand or water and drops in if it crosses the cup. Finish within one square of the cup for a free tap-in (after your tee shot it counts as a stroke).</p>
 <div class="row" id="bkrow" hidden><button id="backup">Back up</button><button id="restore">Restore</button><input type="file" id="file" accept=".txt,.json" hidden></div>
@@ -68,7 +69,8 @@ p{color:var(--mute);line-height:1.5}
 <div class="pc"><div class="pch"><small>GRID LINKS</small><b>Player Card</b></div>
 <label>Player <input id="pname" maxlength="24" placeholder="Your name"></label><div id="stats"></div></div><div class="tip">tap to go back</div></div>
 <div class="panel" id="hist" hidden><button class="back">Back</button><div id="list"></div></div>
-<div class="panel" id="end" hidden><div class="pc" style="text-align:center"><b style="font-size:20px">Round complete</b><div id="final" style="font-size:52px;font-weight:800;color:var(--lime)"></div><div id="topar"></div><table id="endcard" style="font-size:11px"></table><div class="row"><button id="next" style="background:var(--lime);color:var(--bg)">Next Round</button></div><button id="quit" hidden>Exit pass and play</button><button id="view">View course</button></div></div>
+<div class="panel" id="lead" hidden><button class="back">Back</button><div id="ranks"></div></div>
+<div class="panel" id="end" hidden><div class="pc" style="text-align:center"><div id="endscroll"><b style="font-size:20px">Round complete</b><div id="final" style="font-size:52px;font-weight:800;color:var(--lime)"></div><div id="topar"></div><table id="endcard" style="font-size:11px"></table><div id="endseed" style="margin-top:8px;color:var(--mute);overflow-wrap:anywhere"></div></div><div class="row"><button id="share">Share</button></div><div class="row" style="margin-top:0"><button id="next" style="background:var(--lime);color:var(--bg)">Next Round</button></div><button id="quit" hidden>Exit pass and play</button><button id="view">View course</button></div></div>
 <div class="panel" id="intro" hidden><div class="pc"><b style="font-size:22px">How to play</b><p>Get from tee to cup in as few strokes as you can. Pick a club and a shot direction, then swing. The clubs go different distances based on the grid: Driver 10–17 squares, Iron 6–11, Wedge 3–7 and Putter 1–4. Tap one of the circles to move your ball. Rough and sand shorten shots, and water costs a stroke. Watch the wind sock. You get one mulligan per round. Have Fun!</p><div class="row"><button id="gotit" class="go">Let’s play</button></div></div></div>
 <div class="panel" id="pp" hidden><button class="back">Back</button><p>Enter 2 to 6 names, in playing order. Pass and play rounds don’t count toward your history or badges.</p><div id="names"></div><div class="row"><button id="ppgo" class="go">Start game</button></div><p id="pperr" role="alert"></p></div>
 <div class="panel" id="ace" hidden><div><b>HOLE<br>IN ONE!</b><p>tap to keep playing</p></div></div>
@@ -141,13 +143,19 @@ const nine=a=>Array.isArray(a)&&a.length===9&&a.every(Number.isFinite);
 const valid=r=>r&&typeof r.seed==='string'&&typeof r.d==='string'&&nine(r.s)&&nine(r.p);
 const history9=()=>read('gl-history',[]).filter(valid);
 const total=a=>a.reduce((t,v)=>t+v,0),par=n=>n>0?'+'+n:n<0?'−'+-n:'E',diff=r=>total(r.s)-total(r.p);
+const board=()=>read('gl-board',[]).filter(r=>valid(r)&&typeof r.name==='string');
+const rank=a=>a.sort((a,b)=>diff(a)-diff(b)||total(a.s)-total(b.s)||a.d.localeCompare(b.d)).slice(0,10);
+function post(name,s){put('gl-board',rank([...board(),{d:new Date().toISOString(),name,seed,s:[...s],p:s.map((_,i)=>make(seed,i).par)}]))}
+function showLead(){const all=rank(board());
+$('ranks').replaceChildren(el('h2','','Leaderboard'),...all.map((r,i)=>{const d=el('div','st',''),n=el('span','',`${i+1}. `);n.append(el('b','',r.name));d.append(n,el('span','',`${par(diff(r))} · ${total(r.s)} strokes · ${new Date(r.d).toLocaleDateString()}`));return d}));
+if(!all.length)$('ranks').append(el('p','','Finish all nine holes to get on the board.'));$('lead').hidden=false}
 function record(){const all=history9();if(!nine(scores)||all.some(r=>r.seed===seed&&r.v===2))return;
-all.push({d:new Date().toISOString(),v:2,f:{...flags},seed,s:[...scores],p:scores.map((_,i)=>make(seed,i).par)});put('gl-history',all)}
+all.push({d:new Date().toISOString(),v:2,f:{...flags},seed,s:[...scores],p:scores.map((_,i)=>make(seed,i).par)});put('gl-history',all);post(read('gl-name','').trim()||'You',scores)}
 function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;if(text!=null)e.textContent=text;return e}
 function showCard(){const all=history9(),d=all.map(diff),n=d.length;$('pname').value=read('gl-name','');
 const avg=n?total(d)/n:0;
 const rows=[['Daily streak',streak(all)],['Rounds played',n],['Best round',n?par(Math.min(...d)):'—'],['Average to par',n?(avg>0?'+':'')+avg.toFixed(1):'—'],['Birdies or better',all.reduce((t,r)=>t+r.s.filter((v,i)=>v<r.p[i]).length,0)]];
-const five=el('div','five');for(let i=0;i<5;i++){const v=d.slice(-5)[i];five.append(el('span','',v==null?'·':par(v)))}
+const five=el('div','five');for(let i=0;i<5;i++){const v=d.slice(-5)[i];const c=el('span','',v==null?'·':par(v)),g=all.slice(-5)[i];if(g){const t=el('small','',g.seed);t.style.cssText='display:block;font-size:10px;font-weight:400;color:var(--mute);overflow-wrap:anywhere';c.append(t)}five.append(c)}
 $('stats').replaceChildren(...rows.map(([a,b])=>{const r=el('div','st',a);r.append(el('b','',b));return r}),el('div','st','Last five rounds'),five,badges(all));$('pcard').hidden=false}
 function showHist(){const all=history9().reverse();
 $('list').replaceChildren(...all.map(r=>{const x=el('details',''),g=el('div','holes');
@@ -155,12 +163,13 @@ x.append(el('summary','',`${new Date(r.d).toLocaleDateString()} · ${r.seed} · 
 r.s.forEach((_,i)=>g.append(el('small','',i+1)));r.s.forEach((v,i)=>g.append(el('span',v<r.p[i]?'u':v>r.p[i]?'o':'',v)));return x}));
 if(!all.length)$('list').append(el('p','','Finish all nine holes and the round shows up here.'));$('hist').hidden=false}
 async function backup(){const sc={};try{for(const k of Object.keys(localStorage))if(k.startsWith('links4:'))sc[k]=read(k,[])}catch(e){}
-const f=new File([JSON.stringify({app:'gridlinks',name:read('gl-name',''),history:history9(),scores:sc})],'gridlinks-backup.txt',{type:'text/plain'});
+const f=new File([JSON.stringify({app:'gridlinks',name:read('gl-name',''),history:history9(),board:board(),scores:sc})],'gridlinks-backup.txt',{type:'text/plain'});
 if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
 const a=el('a','');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}
 async function restore(file){try{const b=JSON.parse(await file.text());if(b.app!=='gridlinks')throw 0;
 const all=history9();for(const r of b.history.filter(valid))if(!all.some(q=>q.seed===r.seed&&q.v===r.v))all.push(r);
 put('gl-history',all.sort((a,c)=>a.d.localeCompare(c.d)));
+const lb=board();for(const r of (b.board||[]).filter(r=>valid(r)&&typeof r.name==='string'))if(!lb.some(q=>q.d===r.d&&q.name===r.name))lb.push(r);put('gl-board',rank(lb));
 for(const[k,v]of Object.entries(b.scores||{}))if(k.startsWith('links4:')&&Array.isArray(v)&&read(k,null)==null)put(k,v);
 if(typeof b.name==='string'&&!read('gl-name',''))put('gl-name',b.name);
 start(seed);alert('Backup restored.')}catch(e){alert('That file isn’t a Grid Links backup.')}}
@@ -174,7 +183,7 @@ function badges(all){const box=el('div','badges');for(const[name,got]of[
 ['No mulligan',all.some(r=>r.f&&!r.f.m)],['10 rounds',all.length>=10],['7-day streak',streak(all)>=7]])box.append(el('span',got?'got':'',name));return box}
 function sink(word){ball=h.cup;done=true;scores[hole]=strokes;prev=null;if(sand&&strokes<=h.par)flag('ss');if(!party){save();record()}turnEnd();if(strokes===1)ace();
 const d=strokes-h.par;say(word+strokes+' strokes, '+(d?(d>0?'+':'')+d:'even')+'.');
-if(hole===8&&nine(scores)&&(!party||nextUp()<0)){const s0=seed;setTimeout(()=>{if(seed===s0&&done&&hole===8)finish()},900)}}
+if(hole===8&&nine(scores)&&(!party||nextUp()<0)){if(party)party.forEach((p,i)=>post(p.name,i===pi?scores:p.scores));const s0=seed;setTimeout(()=>{if(seed===s0&&done&&hole===8)finish()},900)}}
 const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const toPar=(sc,pars)=>pars.reduce((t,v,i)=>t+(sc[i]==null?0:sc[i]-v),0);
 function finish(){$('final').style.fontSize=party?'30px':'52px';if(party){const pars=[...Array(9)].map((_,i)=>make(seed,i).par),t=party.map(p=>total(p.scores)),best=Math.min(...t),w=party.filter((p,i)=>t[i]===best).map(p=>p.name);
@@ -182,7 +191,7 @@ $('final').textContent=w.length>1?'Tie: '+w.join(' & '):w[0]+' wins!';const orde
 $('topar').innerHTML=order.map(i=>`<div class="st" style="padding:8px 4px"><span>${1+t.filter(v=>v<t[i]).length}. <span style="display:inline-block;width:11px;height:11px;border-radius:50%;border:1.5px solid #fff;background:${COLORS[i]}"></span> <b style="font-size:17px">${esc(party[i].name)}</b></span><span>${t[i]} strokes (${par(t[i]-total(pars))})</span></div>`).join('');
 $('endcard').innerHTML=$('card').innerHTML;const rows=[...$('endcard').rows].slice(2);order.forEach(i=>rows[i].parentNode.append(rows[i]));endButtons();return}
 const pars=scores.map((_,i)=>make(seed,i).par);$('final').textContent=total(scores);const n=total(scores)-total(pars);$('topar').textContent=n?par(n)+' to par':'Even par';$('endcard').innerHTML=$('card').innerHTML;endButtons()}
-function endButtons(){$('next').textContent=party?'Play another round':'Next Round';$('quit').hidden=!party;$('view').hidden=!!party;$('end').hidden=false}
+function endButtons(){$('next').textContent=party?'Play another round':'Next Round';$('quit').hidden=!party;$('view').hidden=!!party;$('endseed').textContent='Seed: '+seed;$('end').hidden=false}
 let rolling=false,shape=0;
 const beside=()=>!done&&Math.max(Math.abs(ball[0]-h.cup[0]),Math.abs(ball[1]-h.cup[1]))===1;
 function tapIn(){const course=h,from=ball,t0=performance.now();rolling=true;
@@ -228,11 +237,23 @@ const shut=()=>$('menu').hidden=true;
 $('burger').onclick=()=>$('menu').hidden=false;$('close').onclick=shut;
 for(const b of $('shapes').children)b.onclick=()=>{shape=+b.dataset.s;draw()};
 $('pcard').onclick=e=>{if(!e.target.closest('label'))$('pcard').hidden=true};
-$('opencard').onclick=showCard;$('openhist').onclick=showHist;
+$('opencard').onclick=showCard;$('openhist').onclick=showHist;$('openlead').onclick=showLead;
 for(const b of document.querySelectorAll('.back'))b.onclick=()=>b.parentElement.hidden=true;
 $('pname').oninput=e=>put('gl-name',e.target.value);$('backup').onclick=backup;$('restore').onclick=()=>$('file').click();
 $('file').onchange=e=>{if(e.target.files[0])restore(e.target.files[0]);e.target.value=''};
 $('mull').onclick=()=>{if(!prev||flags.m)return;({ball,strokes,trail}=prev);prev=null;sand=at(ball)==='s';roll=0;opts=[];wait=false;flag('m');say('Mulligan. Swing again.');draw()};
+function picture(){const rows=[...$('endcard').rows].map(t=>[...t.cells].map(c=>c.textContent));
+const lines=party?[...$('topar').children].map(d=>d.children[0].textContent.trim()+'   '+d.children[1].textContent):[$('topar').textContent];
+const c=document.createElement('canvas'),H2=250+lines.length*46+rows.length*44;c.width=720;c.height=H2;const g=c.getContext('2d');
+const text=(t,px,y,size,color,max)=>{g.font=`800 ${size}px Manrope,system-ui,sans-serif`;g.fillStyle=color;g.fillText(t,px,y,max)};
+g.fillStyle='#101114';g.fillRect(0,0,720,H2);g.textAlign='center';
+text('GRID LINKS',360,50,24,'#4ade80');text(party?$('final').textContent:$('final').textContent+' strokes',360,110,48,'#fff',680);
+let y=170;for(const t of lines){text(t,360,y,28,'#fff',680);y+=46}
+for(const row of rows){row.forEach((t,i)=>{const px=i===0?100:i===row.length-1?630:201+(i-1)*42;text(t,px,y+20,20,'#fff',i===0?150:i===row.length-1?140:40)});g.fillStyle='#ffffff22';g.fillRect(20,y+32,680,1);y+=44}
+text('Seed: '+seed,360,y+40,24,'#c9ccd1',680);return c}
+$('share').onclick=()=>picture().toBlob(async blob=>{const f=new File([blob],'gridlinks-results.png',{type:'image/png'});
+if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}return}
+const a=el('a','');a.href=URL.createObjectURL(f);a.download=f.name;a.click()});
 $('quit').onclick=()=>{$('end').hidden=true;start('')};
 $('next').onclick=()=>{$('end').hidden=true;start('',!!party)};
 for(let i=0;i<6;i++){const e=el('input','');e.maxLength=10;e.placeholder='Player '+(i+1)+'';$('names').append(e)}

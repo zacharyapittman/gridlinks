@@ -11,6 +11,10 @@ The "version": 3 field in version.json only lets earlier test copies see this up
 
 ## 2.2.0
 - Pass and play for 2 to 6 players on one phone.
+- Pass and play results with standings, play again or exit.
+- Top 10 leaderboard for solo and pass and play rounds.
+- Share a picture of the round results; seed shown there and on the Player card.
+- New menu layout; Random course is now Solo play.
 - How to play screen on first launch, also in the menu.
 - Tougher par.
 - Top right shows score to par only.
