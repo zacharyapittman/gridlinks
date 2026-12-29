@@ -47,6 +47,8 @@ details{background:var(--card);border-radius:12px;padding:10px;margin-top:8px}.h
 #ace i{position:absolute;top:-20px;width:9px;height:16px;animation:fall 2.8s linear infinite}@keyframes pop{from{transform:scale(0)}}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 #uprow{margin:auto 0 0}#update{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline}
 p{color:var(--mute);line-height:1.5}
+#menu>*{flex-shrink:0}#menu h2{font-size:13px;font-weight:800;color:var(--lime);margin:14px 2px 0;padding-top:10px;border-top:1px solid var(--line)}#menu .row{margin:8px 0 0}#menu table{margin-top:8px}.note{color:var(--mute);font-size:12px;margin-top:6px}#menu #uprow{margin:auto 0 0}
+#intro .pc{display:flex;flex-direction:column;min-height:0;max-height:100%}#howscroll{overflow-y:auto;min-height:0}#intro .row{flex-shrink:0}#howscroll h3{font-size:15px;font-weight:800;margin:14px 0 2px}#howscroll p{margin:6px 0 0}#howscroll h3+p{margin:0}
 </style></head><body><main>
 <header><h1>Grid Links</h1><div id="info"></div><div id="total"></div><button id="burger" aria-label="Menu">☰</button></header>
 <div id="board"><canvas id="c" width="390" height="600" aria-label="Golf course"></canvas><button id="mull" hidden>↶ Mulligan</button></div>
@@ -55,14 +57,20 @@ p{color:var(--mute);line-height:1.5}
 <div id="clubs" role="group" aria-label="Club"></div></div><button id="swing">Swing</button></div>
 </main>
 <div class="panel" id="menu" hidden><button id="close">Back to the course</button>
-<div class="row"><input id="seed" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" aria-label="Course seed" placeholder="Type a seed"><button id="load">Play seed</button></div>
-<div>Enter a seed on different devices to play the same course.</div>
+<h2>Play</h2>
 <div class="row"><button id="daily">Daily course</button></div>
 <div class="row"><button id="rand">Solo play</button><button id="openpp">Pass and play</button></div>
+<h2>Records</h2>
 <div class="row"><button id="opencard">Player card</button><button id="openhist">Round history</button></div>
-<div class="row"><button id="openintro">How to play</button><button id="openlead">Leaderboard</button></div>
+<div class="row"><button id="openlead">Leaderboard</button></div>
+<h2>Help</h2>
+<div class="row"><button id="openintro">How to play</button></div>
+<h2>Scorecard</h2>
 <table id="card"></table>
-<p>Pick a club, swing, then tap a circle.<br>One mulligan per round undoes your last shot.<br>The wind sock shows the wind: limp is calm, drooping is 1 square, flying straight is 2. Wind pushes every shot except putts; the circles already include it.<br>Call your shot before swinging: slight left or right turns it about 20°. Slight left or right always moves at least one square to that side.<br>Rough: roll −2.<br>Sand: roll −3, but the wedge gets a full swing.<br>Water: +1 stroke, replay.<br>The putter stops in sand or water and drops in if it crosses the cup. Finish within one square of the cup for a free tap-in (after your tee shot it counts as a stroke).</p>
+<h2>Play a seed</h2>
+<div class="row"><input id="seed" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" aria-label="Course seed" placeholder="Type a seed"><button id="load">Play seed</button></div>
+<div class="note">Enter a seed on different devices to play the same course.</div>
+<h2>App</h2>
 <div class="row" id="bkrow" hidden><button id="backup">Back up</button><button id="restore">Restore</button><input type="file" id="file" accept=".txt,.json" hidden></div>
 <div class="row" id="uprow"><button id="update">Check for updates</button></div><div id="ver"></div></div>
 <div class="panel" id="pcard" hidden>
@@ -71,7 +79,7 @@ p{color:var(--mute);line-height:1.5}
 <div class="panel" id="hist" hidden><button class="back">Back</button><div id="list"></div></div>
 <div class="panel" id="lead" hidden><button class="back">Back</button><div id="ranks"></div></div>
 <div class="panel" id="end" hidden><div class="pc" style="text-align:center"><div id="endscroll"><b style="font-size:20px">Round complete</b><div id="final" style="font-size:52px;font-weight:800;color:var(--lime)"></div><div id="topar"></div><table id="endcard" style="font-size:11px"></table><div id="endseed" style="margin-top:8px;color:var(--mute);overflow-wrap:anywhere"></div></div><div class="row"><button id="share">Share</button></div><div class="row" style="margin-top:0"><button id="next" style="background:var(--lime);color:var(--bg)">Next Round</button></div><button id="quit" hidden>Exit pass and play</button><button id="view">View course</button></div></div>
-<div class="panel" id="intro" hidden><div class="pc"><b style="font-size:22px">How to play</b><p>Get from tee to cup in as few strokes as you can. Pick a club and a shot direction, then swing. The clubs go different distances based on the grid: Driver 10–17 squares, Iron 6–11, Wedge 3–7 and Putter 1–4. Tap one of the circles to move your ball. Rough and sand shorten shots, and water costs a stroke. Watch the wind sock. You get one mulligan per round. Have Fun!</p><div class="row"><button id="gotit" class="go">Let’s play</button></div></div></div>
+<div class="panel" id="intro" hidden><div class="pc"><b style="font-size:22px">How to play</b><div id="howscroll"><p>Get from tee to cup in as few strokes as you can. Pick a club and a shot direction, swing, then tap one of the circles to move your ball. Have Fun!</p><h3>Clubs</h3><p>Driver goes 10–17 squares, Iron 6–11, Wedge 3–7 and Putter 1–4. Any club can be used anywhere.</p><h3>Aiming</h3><p>Call your shot before swinging: slight left or right turns it about 20°, and always moves at least one square to that side.</p><h3>Wind</h3><p>The sock shows the wind: limp is calm, drooping is 1 square, flying straight is 2. It pushes every shot except putts, and the circles already include it.</p><h3>Rough</h3><p>Your roll is 2 shorter.</p><h3>Sand Trap</h3><p>Your roll is 3 shorter, but the wedge gets a full swing.</p><h3>Water</h3><p>Add 1 penalty stroke and play again from the same spot.</p><h3>Putting and Tap-in</h3><p>The putter stops in sand or water and drops in if it crosses the cup. Finish within one square of the cup for a free tap-in. After your tee shot, a tap-in counts as a stroke.</p><h3>Mulligan</h3><p>You get one per round to undo your last shot.</p></div><div class="row"><button id="gotit" class="go">Let’s play</button></div></div></div>
 <div class="panel" id="pp" hidden><button class="back">Back</button><p>Enter 2 to 6 names, in playing order. Pass and play rounds don’t count toward your history or badges.</p><div id="names"></div><div class="row"><button id="ppgo" class="go">Start game</button></div><p id="pperr" role="alert"></p></div>
 <div class="panel" id="ace" hidden><div><b>HOLE<br>IN ONE!</b><p>tap to keep playing</p></div></div>
 <script>
@@ -103,19 +111,19 @@ function save(){try{localStorage.setItem(key(),JSON.stringify(scores))}catch(e){
 let party=null,pi=0,wait=false;
 const COLORS=['#ffffff','#ff4d4d','#ff9f1c','#b36bff','#ff7ac8','#222222'],DIM=['#c9ccd1','#b98285','#bfa27c','#9d8bb5','#bd97ae','#62666d'];
 const stash=()=>Object.assign(party[pi],{ball,strokes,trail,sand,prev,done});
-function load(i){pi=i;({ball,strokes,trail,sand,prev,done,scores,flags}=party[i]);roll=0;shape=0;opts=[];wait=false}
+function load(i){pi=i;({ball,strokes,trail,sand,prev,done,scores,flags,club}=party[i]);roll=0;shape=0;opts=[];wait=false}
 const nextUp=()=>{for(let k=1;k<=party.length;k++){const i=(pi+k)%party.length;if(!(i===pi?done:party[i].done))return i}return -1};
 function turnEnd(){if(!party)return;const n=nextUp();wait=n>=0&&n!==pi}
-function pass(){const n=nextUp();stash();load(n);say(party[pi].name+'’s turn.');draw()}
+function pass(){const n=nextUp();party[pi].club=club;stash();load(n);say(party[pi].name+'’s turn.');draw()}
 function start(s,keep){if(!keep)party=null;else party.forEach(p=>{p.scores=[];p.flags={}});wait=false;seed=s.trim().normalize('NFC').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"')||Math.random().toString(36).slice(2,8).toUpperCase();$('seed').value=seed;
 flags=read('gl-flags:'+seed,{});scores=[];try{scores=JSON.parse(localStorage.getItem(key()))||[]}catch(e){}
 if(party){tee(0);return}
 try{localStorage.setItem('links-seed',seed)}catch(e){}
 try{history.replaceState(null,'',/^[A-Za-z0-9-]+$/.test(seed)?'#'+seed:location.pathname+location.search)}catch(e){}
 tee(scores.length<9?scores.length:0)}
-function tee(n){hole=n;h=make(seed,n);prev=null;sand=false;ball=h.tee;strokes=0;roll=0;shape=0;opts=[];trail=[ball];done=scores[n]!=null;
+function tee(n){hole=n;h=make(seed,n);prev=null;sand=false;ball=h.tee;strokes=0;roll=0;shape=0;opts=[];trail=[ball];club='Driver';done=scores[n]!=null;
 wait=false;say(done?'Round complete. Your scorecard is in the menu.':'Pick a club and swing.');
-if(party){party.forEach(p=>Object.assign(p,{ball:h.tee,strokes:0,trail:[h.tee],sand:false,prev:null,done:false}));load(0);say(party[0].name+'’s turn.')}draw()}
+if(party){party.forEach(p=>Object.assign(p,{ball:h.tee,strokes:0,trail:[h.tee],sand:false,prev:null,done:false,club:'Driver'}));load(0);say(party[0].name+'’s turn.')}draw()}
 const say=t=>$('msg').textContent=t;
 function pick(name){club=name;prev=null;const[lo,hi]=CLUBS[name],n=lo+Math.floor(Math.random()*(hi-lo+1));
 const lie=at(ball),cost=lie==='r'?2:lie==='s'&&name!=='Wedge'?3:0;roll=Math.max(1,n-cost);opts=[];
@@ -130,7 +138,7 @@ for(let k=1;k<=len;k++){p=[ball[0]+Math.round(ox*k/len),ball[1]+Math.round(oy*k/
 if(putt&&(out(p)||same(p,h.cup)||'sw'.includes(at(p))))break}
 if(!out(p)&&!same(p,ball))opts.push(p)}
 say(name+' rolled '+n+(roll<n?', your lie makes it '+roll:'')+(opts.length?'. Tap a circle.':'. Every direction is out of bounds.'));draw()}
-function move(p){prev={ball,strokes,trail:[...trail]};strokes++;opts=[];roll=0;shape=0;
+function move(p){if(!party)club='Driver';prev={ball,strokes,trail:[...trail]};strokes++;opts=[];roll=0;shape=0;
 if(at(p)==='w'){strokes++;flag('w');say('Splash. One penalty stroke, play again from the same spot.')}
 else{ball=p;trail.push(p);if(at(p)==='s')sand=true;const near=Math.max(Math.abs(p[0]-h.cup[0]),Math.abs(p[1]-h.cup[1]));
 if(!near)sink('Holed it. ');
@@ -263,16 +271,16 @@ for(let i=0;i<6;i++){const e=el('input','');e.maxLength=10;e.placeholder='Player
 $('openpp').onclick=()=>{$('pperr').textContent='';$('pp').hidden=false};
 $('ppgo').onclick=()=>{const n=[...$('names').children].map(e=>e.value.trim()).filter(Boolean);if(n.length<2){$('pperr').textContent='Enter at least 2 names.';return}
 party=n.map(name=>({name,scores:[],flags:{}}));$('pp').hidden=true;shut();start('',true)};
-$('openintro').onclick=()=>$('intro').hidden=false;$('gotit').onclick=()=>{$('intro').hidden=true;put('gl-intro',1)};
+$('openintro').onclick=()=>{$('intro').hidden=false;$('howscroll').scrollTop=0};$('gotit').onclick=()=>{$('intro').hidden=true;put('gl-intro',1)};
 if(!read('gl-intro',0))$('intro').hidden=false;$('view').onclick=()=>$('end').hidden=true;
 $('daily').onclick=()=>{start('Daily '+day(new Date()));shut()};$('ace').onclick=()=>$('ace').hidden=true;
 $('load').onclick=()=>{start($('seed').value);shut()};$('rand').onclick=()=>{start('');shut()};
 $('seed').onkeydown=e=>{if(e.key==='Enter')$('load').click()};
-$('swing').onclick=()=>{if(rolling)return;if(wait)pass();else if(beside())tapIn();else if(done)hole<8?tee(hole+1):party?finish():start('');else if(!roll)pick(club);else if(!opts.length){strokes++;roll=0;shape=0;say('Stroke counted.');turnEnd();draw()}};
+$('swing').onclick=()=>{if(rolling)return;if(wait)pass();else if(beside())tapIn();else if(done)hole<8?tee(hole+1):party?finish():start('');else if(!roll)pick(club);else if(!opts.length){if(!party)club='Driver';strokes++;roll=0;shape=0;say('Stroke counted.');turnEnd();draw()}};
 onhashchange=()=>start(location.hash.slice(1));
 let last='';try{last=localStorage.getItem('links-seed')||''}catch(e){}
 start(location.hash.slice(1)||last);requestAnimationFrame(spin);
-const VERSION='2.2.0';
+const VERSION='2.3.0';
 for(const t of['gesturestart','dblclick'])document.addEventListener?.(t,e=>e.preventDefault(),{passive:false});let newer=false;
 $('ver').textContent='Version '+VERSION;
 let hosted=false;

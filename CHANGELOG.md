@@ -9,6 +9,12 @@ Version numbers are MAJOR.FEATURE.FIX.
 To release: set VERSION in index.html and "semver" in version.json to the same number, add an entry here, and leave sw.js unchanged.
 The "version": 3 field in version.json only lets earlier test copies see this update; leave it as it is.
 
+## 2.3.0
+- Menu grouped under Play, Records, Help, Scorecard, Play a seed and App
+- Rules moved from the menu into How to play, with bold section titles
+- Solo: Driver is selected for every new shot
+- Pass and play: Driver at the start of each hole, then each player keeps their last club
+
 ## 2.2.0
 - Pass and play for 2 to 6 players on one phone.
 - Pass and play results with standings, play again or exit.
