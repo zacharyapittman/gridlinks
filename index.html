@@ -138,7 +138,7 @@ for(let k=1;k<=len;k++){p=[ball[0]+Math.round(ox*k/len),ball[1]+Math.round(oy*k/
 if(putt&&(out(p)||same(p,h.cup)||'sw'.includes(at(p))))break}
 if(!out(p)&&!same(p,ball))opts.push(p)}
 say(name+' rolled '+n+(roll<n?', your lie makes it '+roll:'')+(opts.length?'. Tap a circle.':'. Every direction is out of bounds.'));draw()}
-function move(p){if(!party)club='Driver';prev={ball,strokes,trail:[...trail]};strokes++;opts=[];roll=0;shape=0;
+function move(p){prev={ball,strokes,trail:[...trail]};strokes++;opts=[];roll=0;shape=0;
 if(at(p)==='w'){strokes++;flag('w');say('Splash. One penalty stroke, play again from the same spot.')}
 else{ball=p;trail.push(p);if(at(p)==='s')sand=true;const near=Math.max(Math.abs(p[0]-h.cup[0]),Math.abs(p[1]-h.cup[1]));
 if(!near)sink('Holed it. ');
@@ -276,11 +276,11 @@ if(!read('gl-intro',0))$('intro').hidden=false;$('view').onclick=()=>$('end').hi
 $('daily').onclick=()=>{start('Daily '+day(new Date()));shut()};$('ace').onclick=()=>$('ace').hidden=true;
 $('load').onclick=()=>{start($('seed').value);shut()};$('rand').onclick=()=>{start('');shut()};
 $('seed').onkeydown=e=>{if(e.key==='Enter')$('load').click()};
-$('swing').onclick=()=>{if(rolling)return;if(wait)pass();else if(beside())tapIn();else if(done)hole<8?tee(hole+1):party?finish():start('');else if(!roll)pick(club);else if(!opts.length){if(!party)club='Driver';strokes++;roll=0;shape=0;say('Stroke counted.');turnEnd();draw()}};
+$('swing').onclick=()=>{if(rolling)return;if(wait)pass();else if(beside())tapIn();else if(done)hole<8?tee(hole+1):party?finish():start('');else if(!roll)pick(club);else if(!opts.length){strokes++;roll=0;shape=0;say('Stroke counted.');turnEnd();draw()}};
 onhashchange=()=>start(location.hash.slice(1));
 let last='';try{last=localStorage.getItem('links-seed')||''}catch(e){}
 start(location.hash.slice(1)||last);requestAnimationFrame(spin);
-const VERSION='2.3.0';
+const VERSION='2.3.1';
 for(const t of['gesturestart','dblclick'])document.addEventListener?.(t,e=>e.preventDefault(),{passive:false});let newer=false;
 $('ver').textContent='Version '+VERSION;
 let hosted=false;

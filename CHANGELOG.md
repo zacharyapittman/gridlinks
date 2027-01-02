@@ -9,6 +9,9 @@ Version numbers are MAJOR.FEATURE.FIX.
 To release: set VERSION in index.html and "semver" in version.json to the same number, add an entry here, and leave sw.js unchanged.
 The "version": 3 field in version.json only lets earlier test copies see this update; leave it as it is.
 
+## 2.3.1
+- Solo: Driver at the start of each hole, then your last club stays selected
+
 ## 2.3.0
 - Menu grouped under Play, Records, Help, Scorecard, Play a seed and App
 - Rules moved from the menu into How to play, with bold section titles
